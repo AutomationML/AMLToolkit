@@ -52,6 +52,7 @@
         <Setter Property="Padding" Value="0,0,0,1" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Text" Value="{Binding Name}" />
+        <Setter Property="ToolTip" Value="{Binding IDToolTip}" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="MaxWidth" Value="{Binding Tree.TreeViewLayout.MaxNameWidth}" />
         <Style.Triggers>
@@ -233,6 +234,7 @@
         <TextBlock
             x:Name="ClassRef"
             Margin="1,0,1,0"
+            ToolTip="{Binding ClassReferenceToolTip}"
             TextWrapping="Wrap">
             <Run FontWeight="Medium" Text="{Binding ClassReferenceLabel, Mode=OneWay}" />
             <Run Text="{Binding ClassReference, Mode=OneWay}" />
@@ -250,6 +252,7 @@
         <TextBlock
             x:Name="RoleRef"
             Margin="1,0,1,0"
+            ToolTip="{Binding RoleReferenceToolTip}"
             TextWrapping="Wrap">
             <Run FontWeight="Medium" Text="Role: " />
             <Run Text="{Binding RoleReference, Mode=OneWay}" />
@@ -355,7 +358,7 @@
             <StackPanel Orientation="Horizontal">
                 <TextBlock Style="{StaticResource NodeNameStyle}" />
 
-                <TextBlock Margin="1,0,1,0" TextWrapping="Wrap">
+                <TextBlock Margin="1,0,1,0" ToolTip="{Binding ClassReferenceToolTip}" TextWrapping="Wrap">
                     <TextBlock.Visibility>
                         <MultiBinding Converter="{StaticResource ReferenceVisibilityConverter}">
                             <Binding Path="Tree.TreeViewLayout.ShowClassReference" />
@@ -408,7 +411,7 @@
                             </MultiBinding>
                         </TextBlock.Visibility>
                     </TextBlock>
-                    <TextBlock Margin="1,0,1,0" TextWrapping="Wrap">
+                    <TextBlock Margin="1,0,1,0" ToolTip="{Binding ClassReferenceToolTip}" TextWrapping="Wrap">
                         <TextBlock.Visibility>
                             <MultiBinding Converter="{StaticResource ReferenceVisibilityConverter}">
                                 <Binding Path="Tree.TreeViewLayout.ShowClassReference" />
@@ -438,7 +441,7 @@
             <local:EditableTreeNodeHeader.Content>
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Style="{StaticResource NodeNameStyle}" />
-                    <TextBlock Style="{StaticResource NodeNameStyle}">
+                    <TextBlock Style="{StaticResource NodeNameStyle}" ToolTip="{Binding ClassReferenceToolTip}">
                         <TextBlock.Visibility>
                             <MultiBinding Converter="{StaticResource ReferenceVisibilityConverter}">
                                 <Binding Path="Tree.TreeViewLayout.ShowClassReference" />

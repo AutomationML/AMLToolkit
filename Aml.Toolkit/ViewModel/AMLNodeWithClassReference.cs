@@ -108,9 +108,57 @@ public class AMLNodeWithClassReference : AMLNodeViewModel
 
             var reference = CAEXNode.Attribute(ClassPathReferenceAttribute)?.Value;
 
-            
-            return !string.IsNullOrEmpty(reference) ? NormalizedReference(reference.Split('/').Last()) : null;
+            return !string.IsNullOrEmpty(reference) ? ReferencedClassName(reference) : null;
         }
+    }
+
+    /// <summary>
+    ///     Gets the tooltip of the <see cref="ClassReference" />, which shows the stored ID. It is only provided, if the
+    ///     class is referenced with its ID (documents of AutomationML Edition 3).
+    /// </summary>
+    public string ClassReferenceToolTip
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(ClassPathReferenceAttribute) || CAEXObject is IMirror { Master: not null })
+            {
+                return null;
+            }
+
+            return ReferenceToolTip(CAEXNode.Attribute(ClassPathReferenceAttribute)?.Value);
+        }
+    }
+
+    /// <summary>
+    ///     Gets the tooltip for a stored class reference: the ID, if the references of the document are IDs, otherwise
+    ///     <c>null</c>.
+    /// </summary>
+    /// <param name="reference">The stored class reference.</param>
+    protected string ReferenceToolTip(string reference) =>
+        !string.IsNullOrEmpty(reference) && ClassReferences.UsesIdReferences(CAEXObject?.CAEXDocument())
+            ? $"ID: {reference}"
+            : null;
+
+    /// <summary>
+    ///     Gets the name of the class, which is identified by a class reference. In documents with ID references the
+    ///     class is resolved by its ID; otherwise the name is the last part of the path. If an ID can not be resolved,
+    ///     the reference is returned as it is.
+    /// </summary>
+    /// <param name="reference">The stored class reference (path or ID).</param>
+    protected string ReferencedClassName(string reference)
+    {
+        if (string.IsNullOrEmpty(reference))
+        {
+            return reference;
+        }
+
+        var document = CAEXObject?.CAEXDocument();
+        if (ClassReferences.UsesIdReferences(document))
+        {
+            return ClassReferences.Find(document, reference)?.Name ?? reference;
+        }
+
+        return NormalizedReference(reference.Split('/').Last());
     }
 
     /// <summary>
@@ -429,6 +477,7 @@ public class AMLNodeWithClassReference : AMLNodeViewModel
         RaisePropertyChanged(nameof(HasLinks));
         RaisePropertyChanged(nameof(HasCardinality));
         RaisePropertyChanged(nameof(ClassReference));
+        RaisePropertyChanged(nameof(ClassReferenceToolTip));
         RaisePropertyChanged(nameof(ClassReferenceLabel));
         RaisePropertyChanged(nameof(HasExternalData));
         RaisePropertyChanged(nameof(MaxCardinality));

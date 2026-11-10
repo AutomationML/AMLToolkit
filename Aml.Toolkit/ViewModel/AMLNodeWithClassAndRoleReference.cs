@@ -36,6 +36,7 @@ public class AMLNodeWithClassAndRoleReference : AMLNodeInheritable
         base.RefreshNodeInformation(expand);
 
         RaisePropertyChanged(nameof(RoleReference));
+        RaisePropertyChanged(nameof(RoleReferenceToolTip));
         RaisePropertyChanged(nameof(IsGroup));
         RaisePropertyChanged(nameof(IsFacetted));
         RaisePropertyChanged(nameof(IsPort));
@@ -185,11 +186,30 @@ public class AMLNodeWithClassAndRoleReference : AMLNodeInheritable
 
             var refs = suc.RoleReferences.Select(r =>
                     r.RoleReference != null
-                        ? NormalizedReference( r.RoleReference.Substring(r.RoleReference.LastIndexOf('/') + 1))
+                        ? ReferencedClassName(r.RoleReference)
                         : "")
                 .Distinct();
 
             return string.Join(", ", refs);
+        }
+    }
+
+    /// <summary>
+    ///     Gets the tooltip of the <see cref="RoleReference" />, which shows the stored IDs of the role classes. It is
+    ///     <c>null</c>, if the role classes are not referenced with their IDs.
+    /// </summary>
+    public string RoleReferenceToolTip
+    {
+        get
+        {
+            if (CAEXObject is not SystemUnitClassType suc)
+            {
+                return null;
+            }
+
+            var ids = suc.RoleReferences.Select(r => r.RoleReference)
+                .Where(r => ReferenceToolTip(r) != null).Distinct().ToList();
+            return ids.Count == 0 ? null : $"ID: {string.Join(", ", ids)}";
         }
     }
 

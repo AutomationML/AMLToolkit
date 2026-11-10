@@ -870,6 +870,11 @@ public class AMLNodeViewModel : AMLNodeBaseViewModel, ITreeNode
     }
 
     /// <summary>
+    ///     Gets the tooltip, which shows the ID of the object of the node, or <c>null</c>, if the object has no ID.
+    /// </summary>
+    public string IDToolTip => CAEXObject is CAEXObject { ID: { Length: > 0 } id } ? $"ID: {id}" : null;
+
+    /// <summary>
     ///     Gets and sets the ShowToolTip, if set to true, the <see cref="ToolTip" /> will be shown on the node
     /// </summary>
     public bool ShowToolTip
@@ -1198,6 +1203,7 @@ public class AMLNodeViewModel : AMLNodeBaseViewModel, ITreeNode
     public virtual void RefreshNodeInformation(bool expand)
     {
         RaisePropertyChanged(nameof(Name));
+        RaisePropertyChanged(nameof(IDToolTip));
         RaisePropertyChanged(nameof(IsDeleted));
         RaisePropertyChanged(nameof(AdditionalInformation));
         RaisePropertyChanged(nameof(IsReadonly));
