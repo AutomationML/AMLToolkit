@@ -107,10 +107,22 @@ public class AMLNodeWithClassReference : AMLNodeViewModel
             }
 
             var reference = CAEXNode.Attribute(ClassPathReferenceAttribute)?.Value;
+            if (string.IsNullOrEmpty(reference))
+            {
+                return null;
+            }
 
-            return !string.IsNullOrEmpty(reference) ? ReferencedClassName(reference) : null;
+            return ShowsClassId ? ClassReferenceDisplay.IdOf(reference) : ReferencedClassName(reference);
         }
     }
+
+    /// <summary>
+    ///     Determines, if the class of this node is shown with its ID, and the path of the class is the tooltip. This
+    ///     is the case for ports (an interface or an element with the role Port), if the classes of the document are
+    ///     referenced with their ID (AutomationML Edition 3): the path of a class can be long.
+    /// </summary>
+    protected bool ShowsClassId => ClassReferenceDisplay.ShowsClassId(CAEXObject?.CAEXDocument(),
+        IsPort || CAEXObject is ExternalInterfaceType);
 
     /// <summary>
     ///     Gets the tooltip of the <see cref="ClassReference" />, which shows the stored ID. It is only provided, if the
@@ -125,7 +137,10 @@ public class AMLNodeWithClassReference : AMLNodeViewModel
                 return null;
             }
 
-            return ReferenceToolTip(CAEXNode.Attribute(ClassPathReferenceAttribute)?.Value);
+            var reference = CAEXNode.Attribute(ClassPathReferenceAttribute)?.Value;
+            return ShowsClassId && !string.IsNullOrEmpty(reference)
+                ? ClassReferenceDisplay.PathOf(CAEXObject?.CAEXDocument(), reference)
+                : ReferenceToolTip(reference);
         }
     }
 
@@ -135,9 +150,7 @@ public class AMLNodeWithClassReference : AMLNodeViewModel
     /// </summary>
     /// <param name="reference">The stored class reference.</param>
     protected string ReferenceToolTip(string reference) =>
-        !string.IsNullOrEmpty(reference) && ClassReferences.UsesIdReferences(CAEXObject?.CAEXDocument())
-            ? $"ID: {reference}"
-            : null;
+        ClassReferenceDisplay.ToolTip(CAEXObject?.CAEXDocument(), reference);
 
     /// <summary>
     ///     Gets the name of the class, which is identified by a class reference. In documents with ID references the
@@ -145,21 +158,8 @@ public class AMLNodeWithClassReference : AMLNodeViewModel
     ///     the reference is returned as it is.
     /// </summary>
     /// <param name="reference">The stored class reference (path or ID).</param>
-    protected string ReferencedClassName(string reference)
-    {
-        if (string.IsNullOrEmpty(reference))
-        {
-            return reference;
-        }
-
-        var document = CAEXObject?.CAEXDocument();
-        if (ClassReferences.UsesIdReferences(document))
-        {
-            return ClassReferences.Find(document, reference)?.Name ?? reference;
-        }
-
-        return NormalizedReference(reference.Split('/').Last());
-    }
+    protected string ReferencedClassName(string reference) =>
+        ClassReferenceDisplay.ClassName(CAEXObject?.CAEXDocument(), reference);
 
     /// <summary>
     ///     Gets the class reference label.

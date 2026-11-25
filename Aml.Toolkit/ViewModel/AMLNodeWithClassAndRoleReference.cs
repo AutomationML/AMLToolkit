@@ -1,6 +1,7 @@
 ﻿// Copyright (c) 2017 AutomationML e.V.
 using Aml.Engine.AmlObjects;
 using Aml.Engine.CAEX;
+using Aml.Engine.CAEX.Extensions;
 using Aml.Engine.Xml.Extensions;
 using System.ComponentModel;
 using System.Linq;
@@ -175,43 +176,18 @@ public class AMLNodeWithClassAndRoleReference : AMLNodeInheritable
     ///     Gets and sets the RoleReference
     /// </summary>
     /// <value>The role reference.</value>
-    public string RoleReference
-    {
-        get
-        {
-            if (CAEXObject is not SystemUnitClassType suc)
-            {
-                return "";
-            }
-
-            var refs = suc.RoleReferences.Select(r =>
-                    r.RoleReference != null
-                        ? ReferencedClassName(r.RoleReference)
-                        : "")
-                .Distinct();
-
-            return string.Join(", ", refs);
-        }
-    }
+    public string RoleReference => CAEXObject is SystemUnitClassType suc
+        ? ClassReferenceDisplay.RoleText(suc, ShowsClassId)
+        : "";
 
     /// <summary>
     ///     Gets the tooltip of the <see cref="RoleReference" />, which shows the stored IDs of the role classes. It is
-    ///     <c>null</c>, if the role classes are not referenced with their IDs.
+    ///     <c>null</c>, if the role classes are not referenced with their IDs. A port shows the IDs of its roles; the
+    ///     tooltip shows their paths.
     /// </summary>
-    public string RoleReferenceToolTip
-    {
-        get
-        {
-            if (CAEXObject is not SystemUnitClassType suc)
-            {
-                return null;
-            }
-
-            var ids = suc.RoleReferences.Select(r => r.RoleReference)
-                .Where(r => ReferenceToolTip(r) != null).Distinct().ToList();
-            return ids.Count == 0 ? null : $"ID: {string.Join(", ", ids)}";
-        }
-    }
+    public string RoleReferenceToolTip => CAEXObject is SystemUnitClassType suc
+        ? ClassReferenceDisplay.RoleToolTip(suc, ShowsClassId)
+        : null;
 
     #endregion Public Properties
 }
