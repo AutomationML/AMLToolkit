@@ -43,20 +43,27 @@ public static class ClassReferenceDisplay
 
     /// <summary>
     ///     Gets the path of the class, which is identified by a stored reference, with the alias if the class is
-    ///     defined in an external document. If the class can not be found, the reference is returned.
+    ///     defined in an external document. If the class can not be found, the path of an AutomationML standard
+    ///     class is returned, if the reference is its ID; otherwise the reference is returned.
     /// </summary>
     /// <param name="document">The document, which contains the reference.</param>
     /// <param name="reference">The stored class reference.</param>
     public static string PathOf(CAEXDocument document, string reference)
     {
-        if (string.IsNullOrEmpty(reference) || document == null ||
-            ClassReferences.Find(document, reference) is not { } referenced)
+        if (string.IsNullOrEmpty(reference) || document == null)
         {
             return reference;
         }
 
         var alias = CAEXPathBuilder.AliasFromReference(reference, document.Schema);
-        return ClassReferenceWithAlias.ClassReference(referenced.CAEXPath(), alias);
+        if (ClassReferences.Find(document, reference) is { } referenced)
+        {
+            return ClassReferenceWithAlias.ClassReference(referenced.CAEXPath(), alias);
+        }
+
+        // an AutomationML standard class is known by its ID, also if its library is not part of the document
+        var standardPath = AutomationMLStandardClasses.PathOf(reference);
+        return standardPath != null ? ClassReferenceWithAlias.ClassReference(standardPath, alias) : reference;
     }
 
     /// <summary>
