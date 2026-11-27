@@ -752,6 +752,7 @@
             <TextBlock
                 Padding="1,0,0,1"
                 VerticalAlignment="Center"
+                ToolTip="{Binding AttributeValueToolTip, Mode=OneWay}"
                 Visibility="{Binding Path=Tree.TreeViewLayout.ShowAttributeValue, Converter={StaticResource btvc}}">
                 <Run Text=" = " />
                 <Run Text="{Binding AttributeValue, Mode=OneWay}" />

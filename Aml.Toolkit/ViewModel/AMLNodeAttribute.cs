@@ -1,5 +1,7 @@
 ﻿// Copyright (c) 2017 AutomationML e.V.
+using Aml.Engine.AmlObjects;
 using Aml.Engine.CAEX;
+using Aml.Engine.Xml.Extensions;
 using System.Xml.Linq;
 
 /// <summary>
@@ -28,6 +30,7 @@ public class AMLNodeAttribute : AMLNodeInheritable
         base.RefreshNodeInformation(expand);
 
         RaisePropertyChanged(nameof(AttributeValue));
+        RaisePropertyChanged(nameof(AttributeValueToolTip));
         RaisePropertyChanged(nameof(IsMirror));
     }
 
@@ -70,7 +73,38 @@ public class AMLNodeAttribute : AMLNodeInheritable
     {
         get
         {
-            return CAEXObject is AttributeTypeType att && !string.IsNullOrEmpty(att.Value) ? $"{att.Value} {att.Unit}" : string.Empty;
+            if (CAEXObject is not AttributeTypeType att || string.IsNullOrEmpty(att.Value))
+            {
+                return string.Empty;
+            }
+
+            // the AssociatedFacet attribute of a group references the facet with its ID: the name of the facet is shown
+            return AssociatedFacetGroup is { } group ? group.AssociatedFacetName : $"{att.Value} {att.Unit}";
+        }
+    }
+
+    /// <summary>
+    ///     Gets the tooltip of the attribute value: the stored reference of an AssociatedFacet attribute (the ID of the
+    ///     facet), <c>null</c> for other attributes.
+    /// </summary>
+    public string AttributeValueToolTip =>
+        AssociatedFacetGroup is { } group && group.AssociatedFacetName != group.AssociatedFacet
+            ? $"AssociatedFacet: {group.AssociatedFacet}"
+            : null;
+
+    // the group, if this is the AssociatedFacet attribute of a group
+    private AMLGroup AssociatedFacetGroup
+    {
+        get
+        {
+            if (CAEXObject is not AttributeType { Name: AutomationMLBaseAttributeTypeLib.AssociatedFacetAttribute } attribute ||
+                attribute.Node.Parent is not { } parent || !parent.IsInternalElement())
+            {
+                return null;
+            }
+
+            var group = new AMLGroup(parent);
+            return group.IsGroup ? group : null;
         }
     }
 
