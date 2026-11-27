@@ -3,13 +3,15 @@ using Aml.Engine.AmlObjects.Extensions;
 using Aml.Engine.CAEX;
 using Aml.Engine.CAEX.Extensions;
 using Aml.Toolkit.ViewModel;
+using System.Linq;
 using Xunit;
 
 namespace Aml.Toolkit.Tests;
 
 /// <summary>
-///     The class of a port is shown with its ID, the tooltip shows the path of the class, because the path can be long.
-///     This is the case in documents of AutomationML Edition 3, which reference the classes with their ID.
+///     The class of an interface and the role of a port are shown like every other class reference: the tree view
+///     shows the name of the class, the tooltip shows the path of the class and, in documents of AutomationML
+///     Edition 3, which reference the classes with their ID, the ID.
 /// </summary>
 public sealed class PortClassReferenceTests
 {
@@ -54,16 +56,16 @@ public sealed class PortClassReferenceTests
     }
 
     [Fact]
-    public void Edition3_AnInterfaceShowsTheIdOfItsClass() =>
-        Assert.Equal(PlugId, WithInterface("3.0", PlugId, n => n.ClassReference));
+    public void Edition3_AnInterfaceShowsTheNameOfItsClass() =>
+        Assert.Equal("Plug", WithInterface("3.0", PlugId, n => n.ClassReference));
 
     [Fact]
-    public void Edition3_AnInterfaceHasThePathOfItsClassAsToolTip() =>
-        Assert.Equal("Interfaces/Plug", WithInterface("3.0", PlugId, n => n.ClassReferenceToolTip));
+    public void Edition3_AnInterfaceHasThePathAndTheIdOfItsClassAsToolTip() =>
+        Assert.Equal($"Interfaces/Plug (ID: {PlugId})", WithInterface("3.0", PlugId, n => n.ClassReferenceToolTip));
 
     [Fact]
-    public void Edition3_AnInterfaceOfAnUnresolvableClass_HasTheReferenceAsToolTip() =>
-        Assert.Equal("aaaaaaaa-0000-0000-0000-00000000ffff",
+    public void Edition3_AnInterfaceOfAnUnresolvableClass_HasTheIdAsToolTip() =>
+        Assert.Equal("ID: aaaaaaaa-0000-0000-0000-00000000ffff",
             WithInterface("3.0", "aaaaaaaa-0000-0000-0000-00000000ffff", n => n.ClassReferenceToolTip));
 
     [Fact]
@@ -77,12 +79,12 @@ public sealed class PortClassReferenceTests
     public void Edition2_AnInterfaceShowsTheNameOfItsClass()
     {
         Assert.Equal("Plug", WithInterface("2.1", "Interfaces/Plug", n => n.ClassReference));
-        Assert.Null(WithInterface("2.1", "Interfaces/Plug", n => n.ClassReferenceToolTip));
+        Assert.Equal("Interfaces/Plug", WithInterface("2.1", "Interfaces/Plug", n => n.ClassReferenceToolTip));
     }
 
     [Fact]
-    public void Edition3_AnAliasIsNotPartOfTheShownId() =>
-        Assert.Equal(PlugId, WithInterface("3.0", $"ext@{PlugId}", n => n.ClassReference));
+    public void Edition3_AnAliasIsNotPartOfTheIdInTheToolTip() =>
+        Assert.Equal($"ID: {PlugId}", WithInterface("3.0", $"ext@{PlugId}", n => n.ClassReferenceToolTip));
 
     private static T WithPort<T>(string automationMLVersion, System.Func<InternalElementType, T> read)
     {
@@ -106,14 +108,34 @@ public sealed class PortClassReferenceTests
     }
 
     [Fact]
-    public void Edition3_APortShowsTheIdOfItsRole() =>
-        Assert.Equal(AutomationMLStandardClasses.IdOf(PortPath),
-            WithPort("3.0", p => ClassReferenceDisplay.RoleText(p, ClassReferenceDisplay.ShowsClassId(p.CAEXDocument(), true))));
+    public void Edition3_APortShowsTheNameOfItsRole() =>
+        Assert.Equal("Port", WithPort("3.0", ClassReferenceDisplay.RoleText));
 
     [Fact]
-    public void Edition3_APortHasThePathOfItsRoleAsToolTip() =>
-        Assert.Equal(PortPath,
-            WithPort("3.0", p => ClassReferenceDisplay.RoleToolTip(p, ClassReferenceDisplay.ShowsClassId(p.CAEXDocument(), true))));
+    public void Edition3_APortHasThePathAndTheIdOfItsRoleAsToolTip() =>
+        Assert.Equal($"{PortPath} (ID: {AutomationMLStandardClasses.IdOf(PortPath)})",
+            WithPort("3.0", ClassReferenceDisplay.RoleToolTip));
+
+    // a reference, which is stored as a path in a document with ID references, has no ID to show
+    [Fact]
+    public void Edition3_ARoleReferencedByPath_HasThePathOnlyAsToolTip()
+    {
+        var document = NewDocument("3.0");
+        try
+        {
+            DefinePortRole(document);
+            var port = AMLPort.Create(document, "P1");
+            _ = document.CAEXFile.InstanceHierarchy.Append("Plant").InternalElement.Insert(port, false);
+            port.RoleRequirements.First().RefBaseRoleClassPath = PortPath;
+
+            Assert.Equal("Port", ClassReferenceDisplay.RoleText(port));
+            Assert.Equal(PortPath, ClassReferenceDisplay.RoleToolTip(port));
+        }
+        finally
+        {
+            document.Unload();
+        }
+    }
 
     [Fact]
     public void Edition3_TheElementIsAPort() =>
@@ -122,10 +144,8 @@ public sealed class PortClassReferenceTests
     [Fact]
     public void Edition2_APortShowsTheNameOfItsRole()
     {
-        Assert.Equal("Port", WithPort("2.1", p => ClassReferenceDisplay.RoleText(p,
-            ClassReferenceDisplay.ShowsClassId(p.CAEXDocument(), true))));
-        Assert.Null(WithPort("2.1", p => ClassReferenceDisplay.RoleToolTip(p,
-            ClassReferenceDisplay.ShowsClassId(p.CAEXDocument(), true))));
+        Assert.Equal("Port", WithPort("2.1", ClassReferenceDisplay.RoleText));
+        Assert.Equal(PortPath, WithPort("2.1", ClassReferenceDisplay.RoleToolTip));
     }
 
     [Fact]
@@ -141,11 +161,27 @@ public sealed class PortClassReferenceTests
             other.RefBaseClassPath = roles.RoleClass["AutomationMLBaseRole"].ID;
             var element = document.CAEXFile.InstanceHierarchy.Append("Plant").InternalElement.Append("E1");
             element.RoleRequirements.Append().RefBaseRoleClassPath = other.ID;
-            var showId = ClassReferenceDisplay.ShowsClassId(document, new AMLPort(element.Node).IsPort);
 
-            Assert.False(showId);
-            Assert.Equal("Resource", ClassReferenceDisplay.RoleText(element, showId));
-            Assert.Equal($"ID: {other.ID}", ClassReferenceDisplay.RoleToolTip(element, showId));
+            Assert.Equal("Resource", ClassReferenceDisplay.RoleText(element));
+            Assert.Equal($"AutomationMLBaseRoleClassLib/AutomationMLBaseRole/Resource (ID: {other.ID})",
+                ClassReferenceDisplay.RoleToolTip(element));
+        }
+        finally
+        {
+            document.Unload();
+        }
+    }
+
+    [Fact]
+    public void AnElementWithoutRole_HasNoRoleToolTip()
+    {
+        var document = NewDocument("3.0");
+        try
+        {
+            var element = document.CAEXFile.InstanceHierarchy.Append("Plant").InternalElement.Append("E1");
+
+            Assert.Equal("", ClassReferenceDisplay.RoleText(element));
+            Assert.Null(ClassReferenceDisplay.RoleToolTip(element));
         }
         finally
         {

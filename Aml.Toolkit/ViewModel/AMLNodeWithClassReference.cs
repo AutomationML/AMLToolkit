@@ -112,21 +112,14 @@ public class AMLNodeWithClassReference : AMLNodeViewModel
                 return null;
             }
 
-            return ShowsClassId ? ClassReferenceDisplay.IdOf(reference) : ReferencedClassName(reference);
+            return ReferencedClassName(reference);
         }
     }
 
     /// <summary>
-    ///     Determines, if the class of this node is shown with its ID, and the path of the class is the tooltip. This
-    ///     is the case for ports (an interface or an element with the role Port), if the classes of the document are
-    ///     referenced with their ID (AutomationML Edition 3): the path of a class can be long.
-    /// </summary>
-    protected bool ShowsClassId => ClassReferenceDisplay.ShowsClassId(CAEXObject?.CAEXDocument(),
-        IsPort || CAEXObject is ExternalInterfaceType);
-
-    /// <summary>
-    ///     Gets the tooltip of the <see cref="ClassReference" />, which shows the stored ID. It is only provided, if the
-    ///     class is referenced with its ID (documents of AutomationML Edition 3).
+    ///     Gets the tooltip of the <see cref="ClassReference" />: the path of the referenced class and, if the class is
+    ///     referenced with its ID (documents of AutomationML Edition 3), the ID. All objects with a class reference
+    ///     share this format.
     /// </summary>
     public string ClassReferenceToolTip
     {
@@ -137,16 +130,13 @@ public class AMLNodeWithClassReference : AMLNodeViewModel
                 return null;
             }
 
-            var reference = CAEXNode.Attribute(ClassPathReferenceAttribute)?.Value;
-            return ShowsClassId && !string.IsNullOrEmpty(reference)
-                ? ClassReferenceDisplay.PathOf(CAEXObject?.CAEXDocument(), reference)
-                : ReferenceToolTip(reference);
+            return ReferenceToolTip(CAEXNode.Attribute(ClassPathReferenceAttribute)?.Value);
         }
     }
 
     /// <summary>
-    ///     Gets the tooltip for a stored class reference: the ID, if the references of the document are IDs, otherwise
-    ///     <c>null</c>.
+    ///     Gets the tooltip for a stored class reference: the path of the class and, if the references of the document
+    ///     are IDs, the ID; <c>null</c> for an empty reference.
     /// </summary>
     /// <param name="reference">The stored class reference.</param>
     protected string ReferenceToolTip(string reference) =>

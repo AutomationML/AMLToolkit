@@ -177,16 +177,15 @@ public class AMLNodeWithClassAndRoleReference : AMLNodeInheritable
     /// </summary>
     /// <value>The role reference.</value>
     public string RoleReference => CAEXObject is SystemUnitClassType suc
-        ? ClassReferenceDisplay.RoleText(suc, ShowsClassId)
+        ? ClassReferenceDisplay.RoleText(suc)
         : "";
 
     /// <summary>
-    ///     Gets the tooltip of the <see cref="RoleReference" />, which shows the stored IDs of the role classes. It is
-    ///     <c>null</c>, if the role classes are not referenced with their IDs. A port shows the IDs of its roles; the
-    ///     tooltip shows their paths.
+    ///     Gets the tooltip of the <see cref="RoleReference" />, which shows the paths of the role classes and, if the
+    ///     role classes are referenced with their IDs, the IDs. It is <c>null</c>, if the object has no role.
     /// </summary>
     public string RoleReferenceToolTip => CAEXObject is SystemUnitClassType suc
-        ? ClassReferenceDisplay.RoleToolTip(suc, ShowsClassId)
+        ? ClassReferenceDisplay.RoleToolTip(suc)
         : null;
 
     #endregion Public Properties

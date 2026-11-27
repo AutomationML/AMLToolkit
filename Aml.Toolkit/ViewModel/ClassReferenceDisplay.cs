@@ -6,9 +6,9 @@ using System.Linq;
 namespace Aml.Toolkit.ViewModel;
 
 /// <summary>
-///     The text of class and role references, as the tree view shows them. In a document of AutomationML Edition 3 the
-///     classes are referenced with their ID. The tree view shows the name of the class and the ID as the tooltip.
-///     A port shows the ID of the class and the path of the class as the tooltip, because the path can be long.
+///     The text of class and role references, as the tree view shows them. Every reference is shown in the same way,
+///     whatever the referencing object is: the tree view shows the name of the class, the tooltip shows the path of the
+///     class and, in a document of AutomationML Edition 3, which references the classes with their ID, the ID.
 /// </summary>
 public static class ClassReferenceDisplay
 {
@@ -26,7 +26,7 @@ public static class ClassReferenceDisplay
             return reference;
         }
 
-        if (ClassReferences.UsesIdReferences(document))
+        if (ClassReferences.UsesIdReferences(document) && !reference.Contains(CAEXPathBuilder.ObjectSeparator))
         {
             return ClassReferences.Find(document, reference)?.Name ?? reference;
         }
@@ -67,60 +67,55 @@ public static class ClassReferenceDisplay
     }
 
     /// <summary>
-    ///     Gets the tooltip for a stored class reference: the ID, if the references of the document are IDs, otherwise
-    ///     <c>null</c>.
+    ///     Gets the tooltip for a stored class reference: the path of the class and, if the reference is an ID, the ID
+    ///     in the form <c>Lib/Class (ID: ...)</c>. If an ID can not be resolved to a path, only the ID is shown. A
+    ///     reference, which is stored as a path, shows the path only, also in a document with ID references. The
+    ///     tooltip is <c>null</c> for an empty reference.
     /// </summary>
     /// <param name="document">The document, which contains the reference.</param>
     /// <param name="reference">The stored class reference.</param>
-    public static string ToolTip(CAEXDocument document, string reference) =>
-        !string.IsNullOrEmpty(reference) && ClassReferences.UsesIdReferences(document)
-            ? $"ID: {reference}"
-            : null;
+    public static string ToolTip(CAEXDocument document, string reference)
+    {
+        if (string.IsNullOrEmpty(reference))
+        {
+            return null;
+        }
+
+        var path = PathOf(document, reference);
+        if (!ClassReferences.UsesIdReferences(document) || reference.Contains(CAEXPathBuilder.ObjectSeparator))
+        {
+            return path;
+        }
+
+        var id = IdOf(reference);
+        return path == reference ? $"ID: {id}" : $"{path} (ID: {id})";
+    }
 
     /// <summary>
-    ///     Determines, if the class of an object is shown with its ID: the object is a port (an interface or an
-    ///     element with the role Port) in a document, which references the classes with their ID.
-    /// </summary>
-    /// <param name="document">The document of the object.</param>
-    /// <param name="isPort">Tells, if the object is a port.</param>
-    public static bool ShowsClassId(CAEXDocument document, bool isPort) =>
-        isPort && ClassReferences.UsesIdReferences(document);
-
-    /// <summary>
-    ///     Gets the text, which shows the roles of an object.
+    ///     Gets the text, which shows the roles of an object: the names of the role classes.
     /// </summary>
     /// <param name="systemUnitClass">The object.</param>
-    /// <param name="showId">Tells, if the IDs of the roles are shown instead of their names.</param>
-    public static string RoleText(SystemUnitClassType systemUnitClass, bool showId)
+    public static string RoleText(SystemUnitClassType systemUnitClass)
     {
         var document = systemUnitClass.CAEXDocument();
         var refs = systemUnitClass.RoleReferences.Select(r =>
-                r.RoleReference != null
-                    ? showId ? IdOf(r.RoleReference) : ClassName(document, r.RoleReference)
-                    : "")
+                r.RoleReference != null ? ClassName(document, r.RoleReference) : "")
             .Distinct();
 
         return string.Join(", ", refs);
     }
 
     /// <summary>
-    ///     Gets the tooltip of the roles of an object: the paths, if the IDs are shown, otherwise the stored IDs. It is
-    ///     <c>null</c>, if the roles are not referenced with their IDs.
+    ///     Gets the tooltip of the roles of an object: the <see cref="ToolTip" /> of each role reference, separated
+    ///     by commas. It is <c>null</c>, if the object has no role.
     /// </summary>
     /// <param name="systemUnitClass">The object.</param>
-    /// <param name="showId">Tells, if the IDs of the roles are shown instead of their names.</param>
-    public static string RoleToolTip(SystemUnitClassType systemUnitClass, bool showId)
+    public static string RoleToolTip(SystemUnitClassType systemUnitClass)
     {
         var document = systemUnitClass.CAEXDocument();
-        if (showId)
-        {
-            var paths = systemUnitClass.RoleReferences.Select(r => r.RoleReference)
-                .Where(r => !string.IsNullOrEmpty(r)).Select(r => PathOf(document, r)).Distinct().ToList();
-            return paths.Count == 0 ? null : string.Join(", ", paths);
-        }
+        var toolTips = systemUnitClass.RoleReferences.Select(r => ToolTip(document, r.RoleReference))
+            .Where(t => t != null).Distinct().ToList();
 
-        var ids = systemUnitClass.RoleReferences.Select(r => r.RoleReference)
-            .Where(r => ToolTip(document, r) != null).Distinct().ToList();
-        return ids.Count == 0 ? null : $"ID: {string.Join(", ", ids)}";
+        return toolTips.Count == 0 ? null : string.Join(", ", toolTips);
     }
 }
